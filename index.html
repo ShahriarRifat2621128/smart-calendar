@@ -1,0 +1,124 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calendar — Smart Planner</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+*{box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+:root{--bg:#14161a;--panel:#1d2026;--panel2:#252932;--line:#333945;--text:#eef1f4;--muted:#9aa3ae;--accent:#cf7a52;--accent2:#7a9e7e;--blue:#6b8cae;--gold:#c2a15c;--plum:#9a7ba8}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);overflow-x:hidden}
+.blob{position:fixed;border-radius:50%;filter:blur(90px);opacity:.35;pointer-events:none;animation:float 14s ease-in-out infinite}
+.b1{width:420px;height:420px;background:#3d4a5c;top:-140px;left:-100px}.b2{width:360px;height:360px;background:#5c4033;bottom:-120px;right:-80px;animation-delay:-6s}
+@keyframes float{0%,100%{transform:translate(0,0)}50%{transform:translate(50px,40px)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(201,111,74,.5)}100%{box-shadow:0 0 0 14px rgba(201,111,74,0)}}
+.wrap{max-width:1060px;margin:auto;padding:28px 20px;position:relative}
+header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;animation:rise .6s both}
+h1{font-size:30px;margin:0;letter-spacing:-.5px}.sub{color:var(--muted);margin:5px 0 0;font-size:14px}
+.clock{text-align:right}.clock .t{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}.clock .d{color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:1.7fr 1fr;gap:18px;margin-top:20px}@media(max-width:820px){.layout{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;animation:rise .6s both}
+.card:nth-child(2){animation-delay:.1s}
+.head{display:flex;justify-content:space-between;align-items:center}
+.head h2{margin:0;font-size:20px}
+.nav{display:flex;gap:8px}
+button{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 15px;border-radius:11px;font-weight:600;cursor:pointer;transition:.2s}
+button:hover{transform:translateY(-1px);border-color:#454c58}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:16px}
+.dow{text-align:center;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:1px;padding:6px 0}
+.day{min-height:92px;border:1px solid transparent;border-radius:13px;background:linear-gradient(160deg,var(--panel2),#20242c);padding:10px;cursor:pointer;transition:.22s;position:relative;animation:rise .4s both}
+.day:hover{transform:translateY(-3px);border-color:#454c58}
+.day.dim{opacity:.32}.day.sel{border-color:var(--accent);animation:pop .3s}
+.day.today{background:#2c2622;border-color:var(--accent)}
+.day .n{font-weight:700;font-size:15px}.day.today .n{color:var(--accent)}
+.chip{display:block;font-size:10.5px;margin-top:5px;padding:2.5px 7px;border-radius:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-Exam{background:rgba(201,111,74,.22);color:#e0a184}.c-Class{background:rgba(107,140,174,.22);color:#a8c2da}.c-Study{background:rgba(122,158,126,.22);color:#aecbb2}.c-Personal{background:rgba(194,161,92,.22);color:#ddc491}
+.more{font-size:10px;color:var(--muted);margin-top:3px}
+input,select{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#191c20;color:var(--text);margin-bottom:10px;outline:none;transition:.2s}
+input:focus,select:focus{border-color:var(--accent)}
+.ev{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);padding:13px 15px;border-radius:13px;margin-top:10px;animation:rise .35s both}
+.ev small{color:var(--muted);display:block;margin-top:2px}
+.del{padding:6px 10px;border-radius:9px}
+.progress{height:9px;background:#191c20;border-radius:20px;overflow:hidden;margin:12px 0 6px}
+.bar{height:100%;background:linear-gradient(90deg,var(--accent2),var(--gold));border-radius:20px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.stat{display:flex;gap:12px;margin-top:14px}.stat div{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:13px;text-align:center}
+.stat b{font-size:21px;display:block}.stat span{color:var(--muted);font-size:11.5px}
+.next{border-left:3px solid var(--accent);padding-left:13px;margin-top:14px}
+.pulse{animation:pulse 1.6s infinite}
+h3{margin:0 0 14px;font-size:16px}
+</style></head><body>
+<div class="blob b1"></div><div class="blob b2"></div>
+<div class="wrap">
+<header><div><h1>Calendar</h1><p class="sub" id="greet">Your exams, classes and plans — in one calm place.</p></div>
+<input id="search" placeholder="Search events…" oninput="render()" style="padding:11px 15px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);width:210px;outline:none"><div class="clock"><div class="t" id="clock">--:--:--</div><div class="d" id="todayLine"></div></div></header>
+<div class="layout">
+<section class="card">
+<div class="head"><h2 id="title"></h2><div class="nav"><button onclick="goToday()">Today</button><button onclick="move(-1)">‹</button><button onclick="move(1)">›</button></div></div>
+<div class="grid" id="grid"></div>
+<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;color:var(--muted);font-size:12.5px">
+<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#cf7a52;margin-right:6px"></i>Exam</span>
+<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#6b8cae;margin-right:6px"></i>Class</span>
+<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7a9e7e;margin-right:6px"></i>Study</span>
+<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#c2a15c;margin-right:6px"></i>Personal</span>
+<span style="margin-left:auto">← → arrow keys diye month bodlau</span></div>
+</section>
+<aside>
+<div class="card"><h3>This week</h3><div id="weekStrip" style="display:grid;grid-template-columns:repeat(7,1fr);gap:7px"></div>
+<div id="agenda" style="margin-top:14px"></div></div>
+<div class="card" style="margin-top:18px"><h3>Up next</h3><div id="nextBox"></div>
+<div class="progress"><div class="bar" id="bar" style="width:0%"></div></div><small id="barLabel" style="color:var(--muted)"></small>
+<div class="stat"><div><b id="sMonth">0</b><span>events this month</span></div><div><b id="sExam">0</b><span>exams left</span></div><div><b id="sWeek">0</b><span>this week</span></div></div></div>
+<div class="card" style="margin-top:18px"><h3 id="selTitle">Add event</h3>
+<input id="evText" placeholder="Event name">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><input type="time" id="evTime"><select id="evTag"><option>Exam</option><option>Class</option><option>Study</option><option>Personal</option></select></div>
+<button class="primary" style="width:100%" onclick="addEv()">Add to calendar</button>
+<div id="list"></div></div>
+</aside></div></div>
+<script>
+let now=new Date(),view=new Date(now.getFullYear(),now.getMonth(),1),sel=new Date(now);
+let events=JSON.parse(localStorage.getItem('smartcal2')||'null');
+if(!events){events={'2026-12-22':[{t:'CSE115 Final',tag:'Exam',time:'08:00'}],'2026-12-26':[{t:'CHE101 Final',tag:'Exam',time:'13:00'}]};save()}
+function save(){localStorage.setItem('smartcal2',JSON.stringify(events))}
+function key(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function tick(){let d=new Date();clock.textContent=d.toLocaleTimeString('en-GB');todayLine.textContent=d.toLocaleDateString('en',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+setInterval(tick,1000);tick();
+function render(){
+ title.textContent=view.toLocaleString('en',{month:'long',year:'numeric'});
+ let g=document.getElementById('grid'),h=['SUN','MON','TUE','WED','THU','FRI','SAT'].map(d=>`<div class="dow">${d}</div>`).join('');
+ let first=new Date(view.getFullYear(),view.getMonth(),1),start=first.getDay(),days=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),prev=new Date(view.getFullYear(),view.getMonth(),0).getDate();
+ for(let i=start-1;i>=0;i--)h+=`<div class="day dim"><span class="n">${prev-i}</span></div>`;
+ for(let d=1;d<=days;d++){let dt=new Date(view.getFullYear(),view.getMonth(),d),k=key(dt),evs=events[k]||[];
+  h+=`<div class="day ${k===key(now)?'today pulse':''} ${k===key(sel)?'sel':''}" style="animation-delay:${d*12}ms" onclick="pick(${d})"><span class="n">${d}</span>${evs.slice(0,2).map(e=>`<span class="chip c-${e.tag}">${e.t}</span>`).join('')}${evs.length>2?`<div class="more">+${evs.length-2} more</div>`:''}</div>`;}
+ g.innerHTML=h;
+ selTitle.textContent=sel.toLocaleDateString('en',{weekday:'long',day:'numeric',month:'long'});
+ let evs=(events[key(sel)]||[]).slice().sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+ list.innerHTML=evs.length?evs.map(e=>{let i=events[key(sel)].indexOf(e);return `<div class="ev"><div>${e.t}<small>${e.tag}${e.time?' · '+e.time:''}</small></div><button class="del" onclick="delEv(${i})">✕</button></div>`}).join(''):'<p style="color:var(--muted);font-size:14px">Nothing planned. Add something above.</p>';
+ // stats + next
+ let all=[];Object.keys(events).sort().forEach(k=>events[k].forEach(e=>all.push({k,e})));
+ let future=all.filter(x=>x.k>=key(now));
+ let hr=new Date().getHours();
+ greet.textContent=(hr<5?'Raat jege acho bbu? Exam kintu sokale.':hr<12?'Good morning, bbu.':hr<17?'Good afternoon, bbu.':hr<21?'Good evening, bbu.':'Good night, bbu.')+' Your exams, classes and plans — in one calm place.';
+ let ws='',mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));
+ for(let i=0;i<7;i++){let d=new Date(mon);d.setDate(mon.getDate()+i);let k=key(d),n=(events[k]||[]).length;
+  ws+=`<div onclick="sel=new Date('${k}T12:00');view=new Date(sel.getFullYear(),sel.getMonth(),1);render()" style="text-align:center;padding:10px 2px;border-radius:12px;cursor:pointer;border:1px solid ${k===key(now)?'var(--accent)':'var(--line)'};background:${k===key(sel)?'#2c2622':'var(--panel2)'};transition:.2s"><small style="color:var(--muted)">${'SMTWTFS'[d.getDay()]}</small><div style="font-weight:800;font-size:16px">${d.getDate()}</div><small style="color:var(--accent)">${n?n+' ●':''}</small></div>`;}
+ weekStrip.innerHTML=ws;
+ let q=(document.getElementById('search')?.value||'').toLowerCase();
+ let ag=[];Object.keys(events).sort().forEach(k=>{if(k>=key(now))events[k].forEach(e=>{if(!q||e.t.toLowerCase().includes(q))ag.push({k,e})})});
+ agenda.innerHTML='<h3 style="margin-top:4px">Agenda</h3>'+(ag.length?ag.slice(0,6).map(x=>`<div class="ev"><div>${x.e.t}<small>${x.k}${x.e.time?' · '+x.e.time:''}</small></div><span class="chip c-${x.e.tag}" style="margin:0">${x.e.tag}</span></div>`).join(''):'<p style="color:var(--muted);font-size:13.5px">Kichu nai.</p>');
+ sMonth.textContent=all.filter(x=>x.k.startsWith(key(view).slice(0,7))).length;
+ sExam.textContent=future.filter(x=>x.e.tag==='Exam').length;
+ let wk=new Date(now);wk.setDate(wk.getDate()+7);
+ sWeek.textContent=future.filter(x=>x.k<=key(wk)).length;
+ if(future.length){let n=future[0],left=Math.round((new Date(n.k)-new Date(key(now)))/864e5);
+  nextBox.innerHTML=`<div class="next"><b>${n.e.t}</b><div style="color:var(--muted);font-size:13.5px;margin-top:3px">${n.k}${n.e.time?' · '+n.e.time:''} · ${left===0?'today':left===1?'tomorrow':'in '+left+' days'}</div></div>`;
+  bar.style.width=Math.max(6,100-left*12)+'%';barLabel.textContent=left===0?'It is today. You are ready.':'Getting closer — keep preparing.';}
+ else{nextBox.innerHTML='<p style="color:var(--muted)">No upcoming events.</p>';bar.style.width='100%';barLabel.textContent='All clear.'}
+}
+function pick(d){sel=new Date(view.getFullYear(),view.getMonth(),d);render()}
+function move(m){view.setMonth(view.getMonth()+m);render()}
+function goToday(){view=new Date(now.getFullYear(),now.getMonth(),1);sel=new Date(now);render()}
+function addEv(){let t=evText.value.trim();if(!t)return;let k=key(sel);(events[k]=events[k]||[]).push({t,tag:evTag.value,time:evTime.value});evText.value='';save();render()}
+function delEv(i){events[key(sel)].splice(i,1);save();render()}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)});
+render();
+</script></body></html>
